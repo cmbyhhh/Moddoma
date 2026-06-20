@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор · модульные дома</title>
+<style>
+  :root{
+    --paper:#FBFAF7; --ink:#1B2733; --ink-soft:#5A6675;
+    --line:#E2DDD2; --line-soft:#EFEBE2;
+    --blue:#2B5C8A; --blue-soft:#EAF1F7;
+    --amber:#B9772B; --amber-soft:#FBF1E2;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
+  header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px}
+  header.top h1{font-size:21px;margin:0;letter-spacing:-.2px}
+  header.top .sub{color:var(--ink-soft);font-size:13px}
+  .layout{display:grid;grid-template-columns:1fr 372px;gap:22px;align-items:start}
+  @media(max-width:880px){.layout{grid-template-columns:1fr}}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin:0;
+    display:flex;align-items:center;gap:8px}
+  .card h2 .n{font-family:var(--mono);background:var(--blue);color:#fff;width:20px;height:20px;border-radius:5px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto}
+  .card h2.toggle{cursor:pointer;justify-content:flex-start}
+  .card h2.toggle .chev{margin-left:auto;color:var(--ink-soft);transition:transform .15s;font-size:11px}
+  .card h2.toggle .pill{font-family:var(--mono);font-size:12px;color:#fff;background:var(--amber);
+    border-radius:20px;padding:1px 9px;display:none}
+  .card[data-open=true] h2.toggle .chev{transform:rotate(90deg)}
+  .card .card-body{margin-top:12px}
+  .card[data-open=false] .card-body{display:none}
+  .card[data-open=false][data-active=true] h2.toggle .pill{display:inline-block}
+
+  label.fld{display:block;margin-bottom:12px}
+  label.fld .lbl{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:4px}
+  input[type=number],input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--line);
+    border-radius:7px;font-family:var(--mono);font-size:15px;background:#fff;color:var(--ink)}
+  select{font-family:var(--sans);font-size:14px}
+  input:focus,select:focus{outline:2px solid var(--blue-soft);border-color:var(--blue)}
+  input:disabled,select:disabled{background:#F2EFE9;color:#A6A096;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:90px}
+
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{flex:1;min-width:78px;padding:8px 6px;border:1px solid var(--line);background:#fff;border-radius:7px;
+    cursor:pointer;font-family:var(--sans);font-size:13px;color:var(--ink);text-align:center;transition:.12s}
+  .seg button .p{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:2px}
+  .seg button .d{display:block;font-size:10.5px;color:var(--ink-soft);margin-top:2px;line-height:1.25}
+  .seg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);font-weight:600}
+  .seg button[aria-pressed=true] .p,.seg button[aria-pressed=true] .d{color:var(--blue)}
+
+  .hint{font-size:12px;color:var(--ink-soft);background:var(--line-soft);border-radius:6px;padding:7px 9px;margin:0 0 12px}
+  .quickrow{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);margin:-4px 0 4px}
+  .quickrow b{font-family:var(--mono);color:var(--ink)}
+
+  .chk{display:flex;align-items:center;gap:9px;font-size:14px;margin-bottom:12px;cursor:pointer;user-select:none}
+  .chk input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer}
+
+  details.grp{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden}
+  details.grp>summary{cursor:pointer;list-style:none;padding:11px 13px;font-weight:600;font-size:14px;
+    background:#fff;display:flex;justify-content:space-between;align-items:center}
+  details.grp>summary::-webkit-details-marker{display:none}
+  details.grp>summary .cnt{font-family:var(--mono);font-size:12px;color:#fff;background:var(--amber);
+    border-radius:20px;padding:1px 8px;display:none}
+  details.grp[data-active=true]>summary .cnt{display:inline-block}
+  details.grp[open]>summary{border-bottom:1px solid var(--line-soft)}
+  .grp-body{padding:6px 13px 12px}
+
+  .item{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-soft)}
+  .item:last-child{border-bottom:none}
+  .item .nm{font-size:13.5px}
+  .item .nm small{display:block;color:var(--ink-soft);font-family:var(--mono);font-size:11.5px}
+  .item .ctrl{display:flex;align-items:center;gap:6px}
+  .item .ctrl input[type=number]{width:78px;text-align:right;padding:6px 8px}
+  .item .unit{font-family:var(--mono);font-size:12px;color:var(--ink-soft);width:34px}
+  .item .qbtns{display:flex;gap:3px}
+  .item .qbtns button{font-size:10.5px;padding:3px 6px;border:1px solid var(--line);background:#fff;border-radius:5px;
+    cursor:pointer;color:var(--blue)}
+  .item.on{background:var(--amber-soft);margin:0 -13px;padding:8px 13px;border-radius:6px}
+  .item .lt{font-family:var(--mono);font-size:13px;text-align:right;min-width:78px;color:var(--ink-soft)}
+  .item.on .lt{color:var(--amber);font-weight:700}
+
+  .est{position:sticky;top:14px}
+  .est .card{background:var(--ink);color:#EDEFF2;border-color:var(--ink)}
+  .est h2{color:#9FB6CC}
+  .est .line{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:13px;
+    padding:5px 0;border-bottom:1px dashed #34424F}
+  .est .line .v{white-space:nowrap}
+  .est .line.sub .l{padding-left:12px;color:#A9B6C3;font-size:12px}
+  .est .line.neg .v{color:#E8A0A0}
+  .est .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;
+    border-top:2px solid #46586A}
+  .est .total .l{font-size:13px;color:#9FB6CC;text-transform:uppercase;letter-spacing:.06em}
+  .est .total .v{font-family:var(--mono);font-size:27px;font-weight:700;color:#F0B871}
+  .est .perm{text-align:right;font-family:var(--mono);font-size:12px;color:#8794A2;margin-top:2px}
+  .est .modesw{display:flex;gap:6px;margin-bottom:12px}
+  .est .modesw button{flex:1;padding:7px;border:1px solid #46586A;background:transparent;color:#9FB6CC;
+    border-radius:6px;cursor:pointer;font-size:12.5px}
+  .est .modesw button[aria-pressed=true]{background:#46586A;color:#fff;font-weight:600}
+  .est .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .est .acts button{flex:1;min-width:120px;padding:10px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:600}
+  .est .acts .copy{background:#F0B871;color:#3A2A12}
+  .est .acts .avito{background:#5B8FB8;color:#0E1B26}
+  .est .acts .reset{background:transparent;border:1px solid #46586A;color:#9FB6CC;flex:0 0 auto;min-width:0;padding:10px 14px}
+  .est .empty{color:#7E8B98;font-size:13px;font-family:var(--sans);font-style:italic;padding:6px 0}
+
+  .scriptbox{margin-top:6px}
+  .scriptbox .vsw{display:flex;gap:6px;margin-bottom:12px}
+  .scriptbox .vsw button{flex:1;padding:6px;border:1px solid var(--line);background:#fff;border-radius:6px;
+    cursor:pointer;font-size:12.5px;color:var(--ink)}
+  .scriptbox .vsw button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-soft);color:var(--blue);font-weight:600}
+  .msg{border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-bottom:10px;background:#fff}
+  .msg .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .msg .mh .lab{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--amber);font-weight:700}
+  .msg .mh button{font-size:12px;padding:5px 11px;border:1px solid var(--blue);color:var(--blue);background:var(--blue-soft);
+    border-radius:6px;cursor:pointer;font-weight:600}
+  .msg pre{white-space:pre-wrap;font-family:var(--sans);font-size:13.5px;line-height:1.5;margin:0;color:var(--ink)}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);
+    color:#fff;padding:11px 18px;border-radius:8px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .tag{font-family:var(--mono);font-size:11px;color:var(--amber);background:var(--amber-soft);padding:1px 6px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Калькулятор объектов</h1>
+      <div class="sub">Дома модульные · бани · бытовки — смета + текст для Авито</div>
+    </div>
+    <div class="sub">Жмите на заголовок блока, чтобы свернуть · правьте любое поле</div>
+  </header>
+
+  <div class="layout">
+    <div class="main" id="main">
+
+      <div class="card" data-open="true" id="cardObj">
+        <h2 class="toggle"><span class="n">1</span><span class="ttl">Объект и размер</span><span class="pill"></span><span class="chev">▶</span></h2>
+        <div class="card-body">
+          <label class="fld"><span class="lbl">Тип объекта</span>
+            <div class="seg" id="typeSeg">
+              <button data-type="house" aria-pressed="true">Дом модульный</button>
+              <button data-type="bath">Баня</button>
+              <button data-type="hoz">Бытовка / хозблок</button>
+            </div></label>
+          <div id="sizePreset"></div>
+          <div class="row">
+            <label class="fld"><span class="lbl">Длина, м</span><input type="number" id="len" step="0.1" min="1" value="6"></label>
+            <label class="fld"><span class="lbl">Ширина, м</span><input type="number" id="wid" step="0.1" min="1" value="5"></label>
+            <label class="fld"><span class="lbl">Высота потолка, м</span><input type="number" id="hei" step="0.1" min="1.8" value="2.1"></label>
+          </div>
+          <div class="quickrow">
+            <span>Пол: <b id="aFloor">—</b> м²</span><span>Стены: <b id="aWall">—</b> м²</span>
+            <span>Потолок: <b id="aCeil">—</b> м²</span><span>Периметр: <b id="aPer">—</b> м</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" data-open="true" id="cardCompl">
+        <h2 class="toggle"><span class="n">2</span><span class="ttl">Комплектация и база</span><span class="pill"></span><span class="chev">▶</span></h2>
+        <div class="card-body">
+          <div id="complWrap">
+            <label class="fld" id="segWrap"><span class="lbl">Комплектация</span><div class="seg" id="complSeg"></div></label>
+            <label class="fld" id="bathModelWrap" style="display:none"><span class="lbl">Модель / размер бани</span>
+              <select id="bathModel"></select></label>
+          </div>
+          <div class="hint" id="complDesc" style="display:none"></div>
+          <label class="fld"><span class="lbl">Базовая стоимость, ₽ <span class="tag">авто · можно править</span></span>
+            <input type="number" id="baseVal" step="1000" value="0"></label>
+          <div class="hint" id="baseHint"></div>
+        </div>
+      </div>
+
+      <div class="card" data-open="false" id="cardTer">
+        <h2 class="toggle"><span class="n">3</span><span class="ttl">Терраса</span><span class="pill"></span><span class="chev">▶</span></h2>
+        <div class="card-body">
+          <label class="fld"><span class="lbl">Тип</span>
+            <select id="terType">
+              <option value="0">нет</option>
+              <option value="6500">без крыши — 6 500 ₽/м²</option>
+              <option value="13000">с крышей — 13 000 ₽/м²</option>
+            </select></label>
+          <div class="row">
+            <label class="fld"><span class="lbl">Длина, м</span><input type="number" id="terLen" min="0" step="0.1" value="0"></label>
+            <label class="fld"><span class="lbl">Ширина, м</span><input type="number" id="terWid" min="0" step="0.1" value="0"></label>
+            <label class="fld"><span class="lbl">или Площадь, м² <span class="tag">авто из Д×Ш</span></span>
+              <input type="number" id="terArea" min="0" step="0.5" value="0"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" data-open="true" id="cardWin">
+        <h2 class="toggle"><span class="n">4</span><span class="ttl">Окна и двери</span><span class="pill"></span><span class="chev">▶</span></h2>
+        <div class="card-body">
+          <div class="hint">В базе заложены окна и входная дверь. Убираешь — вычитается (окно 6 000 ₽, дверь 11 000 ₽).
+            Добавляешь из каталога — прибавляется цена для клиента.</div>
+          <div class="row">
+            <label class="fld"><span class="lbl">Убрать базовых окон, шт <span class="tag">−6 000 ₽/шт</span></span>
+              <input type="number" id="winRemove" min="0" step="1" value="0"></label>
+            <label class="fld"><span class="lbl">Убрать стандартную дверь</span>
+              <select id="doorRemove"><option value="0">нет</option><option value="1">да (−11 000 ₽)</option></select></label>
+          </div>
+          <label class="fld"><span class="lbl">Дверь на замену (цена для клиента)</span><select id="doorAdd"></select></label>
+          <details class="grp" id="winGrp">
+            <summary><span>Добавить окна из каталога</span><span class="cnt" data-cnt="win">0</span></summary>
+            <div class="grp-body" id="winList"></div>
+          </details>
+        </div>
+      </div>
+
+      <div class="card" data-open="false" id="cardFund">
+        <h2 class="toggle"><span class="n">5</span><span class="ttl">Фундамент, монтаж, доставка</span><span class="pill"></span><span class="chev">▶</span></h2>
+        <div class="card-body">
+          <label class="chk"><input type="checkbox" id="pilesOn"> Считать фундамент (сваи)</label>
+          <div class="row" id="pilesRow">
+            <label class="fld"><span class="lbl">Свай, шт <span class="tag">авто по габаритам</span></span>
+              <input type="number" id="piles" min="0" step="1" value="0"></label>
+            <label class="fld"><span class="lbl">Цена сваи, ₽/шт</span>
+              <input type="number" id="pilePrice" min="0" step="100" value="4500"></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="modsOn"> Считать сшивку / монтаж модулей</label>
+          <div class="row" id="modsRow">
+            <label class="fld"><span class="lbl">Модулей, шт <span class="tag">авто</span></span>
+              <input type="number" id="modules" min="0" step="1" value="2"></label>
+            <label class="fld"><span class="lbl">Сшивка/монтаж, ₽/модуль</span>
+              <input type="number" id="modPrice" min="0" step="1000" value="20000"></label>
+          </div>
+          <div class="row">
+            <label class="fld"><span class="lbl">Расстояние, км</span><input type="number" id="km" min="0" step="1" value="0"></label>
+            <label class="fld"><span class="lbl">Тариф по объёму <span class="tag">авто</span></span><select id="delivTier"></select></label>
+          </div>
+          <label class="fld"><span class="lbl">Доставка, ₽ <span class="tag">авто по км · можно править</span></span>
+            <input type="number" id="delivery" min="0" step="1000" value="0"></label>
+          <div class="hint" id="delivHint"></div>
+          <label class="fld"><span class="lbl">Скидка / наценка, ₽ <span class="tag">минус — скидка, плюс — наценка</span></span>
+            <input type="number" id="adjust" step="1000" value="0"></label>
+        </div>
+      </div>
+
+      <div class="card" data-open="false" id="cardAdd">
+        <h2 class="toggle"><span class="n">6</span><span class="ttl">Допы и опции</span><span class="pill"></span><span class="chev">▶</span></h2>
+        <div class="card-body">
+          <div class="hint" id="addHint">Введите количество — позиция попадёт в смету. У площадных позиций кнопки
+            <b>пол / стены / потолок</b> подставят расчётную площадь.</div>
+          <div id="addons"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="est">
+      <div class="card">
+        <h2>Смета</h2>
+        <div class="card-body">
+          <div class="modesw" id="modeSw">
+            <button data-mode="pre" aria-pressed="true">Предварительная</button>
+            <button data-mode="full" aria-pressed="false">Точная</button>
+          </div>
+          <div id="estLines"></div>
+          <div class="total"><span class="l">Итого</span><span class="v" id="grand">0 ₽</span></div>
+          <div class="perm" id="perM2"></div>
+          <div class="acts">
+            <button class="copy" id="copyBtn">Скопировать смету</button>
+            <button class="avito" id="avitoBtn">Текст для Авито ↓</button>
+            <button class="reset" id="resetBtn">Сброс</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="scriptCard" style="display:none">
+        <h2>Объявление для Авито</h2>
+        <div class="card-body">
+          <div class="scriptbox">
+            <div class="vsw" id="vsw">
+              <button data-v="0" aria-pressed="true">Вариант 1</button>
+              <button data-v="1" aria-pressed="false">Вариант 2</button>
+              <button data-v="2" aria-pressed="false">Вариант 3</button>
+            </div>
+            <div class="msg">
+              <div class="mh"><span class="lab">Сообщение 1 — характеристики</span><button id="copyMsg1">Копировать</button></div>
+              <pre id="msg1"></pre>
+            </div>
+            <div class="msg">
+              <div class="mh"><span class="lab">Сообщение 2 — продающее</span><button id="copyMsg2">Копировать</button></div>
+              <pre id="msg2"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const HOUSE_COMPL=[['otd','Под отделку',13200],['leto','Лето',19000],['vo','Весна-осень',22900],['zima','Зима',26300]];
+const RATE_LABEL={otd:'под отделку',leto:'лето',vo:'весна-осень',zima:'зима'};
+const HOUSE_SIZES=[{l:6,w:4.6},{l:6,w:4.8},{l:6,w:5},{l:8,w:5}];
+
+const BATH_SIZES=[
+  {l:3,w:2,p:247000},{l:3,w:2.3,p:277000},{l:4,w:2,p:277000},{l:4,w:2.3,p:307000},
+  {l:5,w:2,p:338000},{l:5,w:2.3,p:370000},{l:6,w:2,p:355000},{l:6,w:2.3,p:384000},
+];
+
+const HOZ_SIZES=[{l:3,w:2},{l:4,w:2},{l:6,w:2},{l:6,w:3}];
+const HOZ_MATRIX=[
+  {l:3,w:2,area:6, p:{eco:58000,std:65000,dacha:81000,utdacha:104000}},
+  {l:4,w:2,area:8, p:{eco:69000,std:77000,dacha:97000,utdacha:121000}},
+  {l:6,w:2,area:12,p:{eco:97000,std:106000,dacha:134000,utdacha:162000}},
+  {l:6,w:3,area:18,p:{eco:123000,std:135000,dacha:173000,utdacha:214000}},
+];
+const HOZ_COMPL=[
+  ['eco','Эконом','ОСБ снаружи'],['std','Стандарт','Имитация бруса снаружи'],
+  ['dacha','Дачная','Имит. бруса + ОСБ внутри'],['utdacha','Утепл. Дачная','Имит. бруса + утепл. 50 + ОСБ'],
+];
+const HOZ_LABEL={eco:'эконом',std:'стандарт',dacha:'дачная',utdacha:'утепл. дачная'};
+
+const WIN_BASE=6000,DOOR_BASE=11000;
+const WINDOWS=[
+  {n:'Окно 500×500 2 поворот',p:6731},{n:'Окно 900×600 глух',p:3856},{n:'Окно 900×600 1 поворот',p:7840},
+  {n:'Окно 900×600 2 поворот',p:8724},{n:'Окно 900×900 глух',p:5282},{n:'Окно 900×900 1 поворот',p:10697},
+  {n:'Окно 900×900 2 поворот',p:11054},{n:'Окно 1200×1200 2 поворот',p:14596},{n:'Окно 1400×1200 2 поворот',p:16085},
+  {n:'Окно 1600×400 глух',p:4790},{n:'Окно 1600×1600 1 поворот',p:19711},{n:'Окно 1800×700 глух',p:7785},
+  {n:'Окно 1800×700 2 поворот',p:14473},{n:'Окно 1800×800 глух',p:8608},{n:'Окно 1800×800 2 поворот',p:15961},
+  {n:'Окно 1800×1600 2 поворот',p:23778},{n:'Окно 2000×900 1 поворот',p:28390},{n:'Окно 2100×1600 1 поворот',p:33280},
+];
+const DOORS=[
+  {n:'нет замены',p:0},{n:'ПВХ белая 2000×900',p:24686},{n:'ПВХ тёмная 2000×900',p:28389},
+  {n:'Металлическая 0.8 мм',p:23000},{n:'Металлическая 1.2 мм',p:28000},{n:'Терморазрыв',p:35000},
+];
+
+const DELIV_ZONES=[20,40,60,80,100,120];
+const DELIV_TIERS=[
+  {key:'s', label:'Малый (≤15 м²)',p:[20000,25000,30000,35000,40000,45000]},
+  {key:'m', label:'Средний (15–30 м²)',p:[30000,40000,50000,60000,70000,80000]},
+  {key:'l', label:'Большой (30–45 м²)',p:[50000,70000,90000,110000,130000,150000]},
+  {key:'xl',label:'Очень большой (8×8+)',p:[70000,90000,120000,150000,180000,210000]},
+];
+function tierByArea(a){return a<=15?0:a<=30?1:a<=45?2:3;}
+function zoneByKm(km){return DELIV_ZONES.findIndex(z=>km<=z);}
+
+const ADDONS=[
+ {g:'Отделка стен и потолка',items:[
+   {n:'Имитация бруса ВС 16 мм',u:'m2',p:1200},{n:'Имитация бруса АВ 16 мм',u:'m2',p:1600},
+   {n:'Имитация бруса АВ 20 мм',u:'m2',p:2000},{n:'Вагонка штиль ВС 14 мм',u:'m2',p:1100},
+   {n:'Вагонка штиль АВ 14 мм',u:'m2',p:1500},{n:'ОСБ 9 мм — зашить стены/потолок',u:'m2',p:700},
+   {n:'Замена имит. бруса ВС → профлист С20',u:'m2',p:1400},{n:'Замена имит. бруса → кликфальц',u:'m2',p:2000},
+   {n:'Декор. выступ 500 мм на фасаде',u:'sht',p:15000},{n:'Декор. выступ до 500 мм (по полу)',u:'mp',p:3000},
+ ]},
+ {g:'Утепление и плёнки',items:[
+   {n:'Утепление Изовер 50 мм',u:'m2',p:350},{n:'Утепление Изовер 100 мм',u:'m2',p:460},
+   {n:'Ветрозащита Ондутис (снаружи)',u:'m2',p:220},{n:'Пароизоляция Ондутис (внутри)',u:'m2',p:220},
+ ]},
+ {g:'Полы',items:[
+   {n:'ОСБ 9 мм на пол (с каркасом)',u:'m2',p:1050},{n:'Каркас на полу под ОСБ/фанеру',u:'m2',p:400},
+   {n:'Фанера ФК 12 мм (без чернового)',u:'m2',p:900},{n:'Фанера ФК 15 мм (без чернового)',u:'m2',p:1050},
+   {n:'Фанера ФК 18 мм (без чернового)',u:'m2',p:1240},{n:'Фанера ФК 21 мм (без чернового)',u:'m2',p:1340},
+   {n:'Фанера ФК 12 мм (с черновым)',u:'m2',p:1300},{n:'Фанера ФК 15 мм (с черновым)',u:'m2',p:1450},
+   {n:'Фанера ФК 18 мм (с черновым)',u:'m2',p:1740},{n:'Фанера ФК 21 мм (с черновым)',u:'m2',p:1840},
+   {n:'Доска пола на лаги АВ 28×143',u:'m2',p:2500},{n:'Доска пола на лаги ВС 28×143',u:'m2',p:2050},
+   {n:'Сетка от мышей 10×10',u:'m2',p:400},
+ ]},
+ {g:'Кровля',items:[
+   {n:'Замена С20 → кликфальц',u:'m2',p:1000},{n:'Замена С20 → металлочерепица',u:'m2',p:850},
+   {n:'Свесы +100 мм (стропила 100)',u:'mp',p:1200},{n:'Свесы +100 мм (стропила 150)',u:'mp',p:1500},
+ ]},
+ {g:'Перегородки (за м.пог)',items:[
+   {n:'Каркас 25×100',u:'mp',p:1600},{n:'Каркас 40×100',u:'mp',p:1900},
+   {n:'Каркас 25×100 + штиль ВС, 1 ст.',u:'mp',p:4400},{n:'Каркас 25×100 + штиль ВС, 2 ст.',u:'mp',p:7200},
+   {n:'Каркас 25×100 + штиль АВ, 1 ст.',u:'mp',p:5200},{n:'Каркас 25×100 + штиль АВ, 2 ст.',u:'mp',p:8700},
+   {n:'Каркас 40×100 + штиль ВС, 1 ст.',u:'mp',p:4700},{n:'Каркас 40×100 + штиль ВС, 2 ст.',u:'mp',p:7500},
+   {n:'Каркас 40×100 + штиль АВ, 1 ст.',u:'mp',p:5500},{n:'Каркас 40×100 + штиль АВ, 2 ст.',u:'mp',p:9000},
+ ]},
+ {g:'Двери (проёмы и установка)',items:[
+   {n:'Проём под дверь в перегородке',u:'sht',p:3000},{n:'Проём под дверь в наружной стене',u:'sht',p:5000},
+   {n:'Установка филенчатой двери в проём',u:'sht',p:11000},{n:'Монтаж металлической двери',u:'sht',p:8000},
+ ]},
+ {g:'Баня в доме',items:[
+   {n:'Баня-комната в доме',u:'sht',p:50000},{n:'Проливной пол (до 4 м²)',u:'sht',p:15000},
+   {n:'Печь: Ермак 12 классика',u:'sht',p:9000},{n:'Дымоход через кровлю',u:'sht',p:8000},
+ ]},
+];
+const BATH_ADDONS=[
+ {g:'Двери и окна',items:[
+   {n:'Дверь в парную: закалённое стекло',u:'sht',p:11000},{n:'Дверь входная ПВХ панорама (ламинация)',u:'sht',p:26000},
+   {n:'Доп. окно 700×400 глухое',u:'sht',p:7500},{n:'Доп. окно 700×400 откидное',u:'sht',p:9500},
+ ]},
+ {g:'Печь и парная',items:[
+   {n:'Печь: Ермак 12 классика',u:'sht',p:9000},{n:'Печь: Оса Carbon ТМФ',u:'sht',p:7000},
+   {n:'Печь: ASTON 12 (Везувий)',u:'sht',p:10000},{n:'Вынос топки в комнату отдыха',u:'sht',p:5500},
+   {n:'Вынос топки на улицу',u:'sht',p:8000},{n:'Дымоход через кровлю',u:'sht',p:8000},
+   {n:'Доп. полок в парной (м.пог)',u:'mp',p:2500},{n:'Душевой поддон с сливом',u:'sht',p:9000},
+ ]},
+ {g:'Кровля и мебель',items:[
+   {n:'Кровля металлочерепица (баня 3 м)',u:'sht',p:5500},{n:'Кровля металлочерепица (баня 4 м)',u:'sht',p:7500},
+   {n:'Кровля металлочерепица (баня 6 м)',u:'sht',p:9500},
+   {n:'Стол деревянный (от)',u:'sht',p:8000},{n:'Скамейка деревянная (от)',u:'sht',p:4000},
+ ]},
+];
+const BYT_ADDONS=[
+ {g:'Допуслуги бытовки',items:[
+   {n:'Дверь входная металлическая (от)',u:'sht',p:7000},{n:'Пол доска 40×100 ест. влажности',u:'m2',p:450},
+   {n:'Перегородка 25×100 + ДВП 2 стороны',u:'mp',p:3600},{n:'Перегородка 25×100 + евровагонка/ОСБ 1 сторона',u:'mp',p:3800},
+   {n:'Перегородка 25×100 + евровагонка/ОСБ 2 стороны',u:'mp',p:5500},
+   {n:'Окно 60×90 ПВХ',u:'sht',p:7500},{n:'Окно 90×90 ПВХ',u:'sht',p:13500},{n:'Окно 120×120 ПВХ',u:'sht',p:16500},
+ ]},
+];
+const UNIT_LABEL={m2:'м²',mp:'м.пог',sht:'шт'};
+
+const HOZ_BASE='Обвязка из бруса 75×100 (антисептик). Каркас и пол — доска 25×100. Кровля скатная, профнастил 0.5 мм. Высота 2 м. Окно 500×500 деревянное глухое в раме. Дверь входная сборная из материала фасада.';
+const BATH_TECH='Фундамент бетонные блоки. Обвязка брус 100×100 (антисептик). Лаги 40×100, черновой пол 25×100. Каркас 40×100. Кровля двухскатная профнастил С-20 (цвет на выбор). Снаружи имитация бруса камерной сушки. Утепление 100 мм (Кнауф/аналог). Внутри евровагонка: хвоя в комнате отдыха, осина в парной + фольга. Чистовой пол шпунт 28 мм. Окна 700×400 деревянные (откидное в парной, глухое в комнате отдыха). Двери осиновые банные (входная и межкомнатная). Полки осиновые 2 яруса. Печь банная с баком на 55 л. Снаружи обработка цветным антисептиком.';
+const SCRIPTS={
+ otd:{tech:'Снаружи имитация бруса 16×140. Каркас 40×100. Кровля профлист C20. Пол черновой под утеплитель 25×100. Ветро-, парозащита. Дверь входная металлическая. Окна 120×120 ПВХ 4 шт. глухие.',
+  sell:['Если простыми словами: это база под дальнейшую отделку под себя. Снаружи дом уже собран — каркас, кровля, дверь и окна.',
+   'Вариант для тех, кто хочет минимальный вход по цене и потом постепенно доделать дом под себя.',
+   'По сути заготовка под ваш будущий дом. Самые затратные этапы собраны, наполнение — под вас.']},
+ leto:{tech:'Снаружи имитация бруса 16×140. Каркас 40×100. Кровля профлист C20. Пол шпунт 28 мм, черновой 25×100. Ветро-, парозащита. Внутри стены и потолок вагонка штиль. Дверь входная металлическая. Окна 120×120 ПВХ 4 шт. Дверь межкомнатная филенчатая.',
+  sell:['Готовый летний домик: уже есть отделка, окна, двери и нормальный пол.',
+   'Аккуратный готовый дом для дачи, отдыха или гостей. Собран в жилом виде.',
+   'Летняя комплектация — про быстрый старт: поставили и пользуйтесь.']},
+ vo:{tech:'Снаружи имитация бруса 16×140. Каркас 40×100. Кровля профлист C20. Пол шпунт 28 мм, черновой 25×100. Ветро-, парозащита. Внутри вагонка штиль. Утеплитель стены/пол/потолок минвата 100 мм. Дверь входная металлическая. Окна 120×120 ПВХ 4 шт. Дверь межкомнатная филенчатая.',
+  sell:['С утеплением 100 мм это уже не просто летний домик — комфортно с ранней весны до поздней осени.',
+   'Самая популярная комплектация: реальный комфорт большую часть года.',
+   'Когда хотят нормальный тёплый дом под дачу, берут именно этот вариант.']},
+ zima:{tech:'Снаружи имитация бруса 16×140. Каркас 40×150. Кровля профлист C20. Пол шпунт 28 мм, черновой 25×100. Ветро-, парозащита. Внутри вагонка штиль. Утеплитель минвата 150 мм. Дверь входная металлическая. Двери межкомнатные филенчатые. Окна 120×120 ПВХ 4 шт.',
+  sell:['Вариант под круглый год: усиленный каркас и утепление 150 мм.',
+   'Зимняя комплектация — сделать сразу основательно и не возвращаться к утеплению.',
+   'Максимум практичности и запас по теплу. Полноценный тёплый дом.']},
+ bath:{tech:BATH_TECH,
+  sell:['Готовая баня «под ключ»: парная, отделка, печь с баком и полки уже на месте. Привезли, поставили — можно топить.',
+   'Полностью укомплектованная баня: осина в парной, печь с баком 55 л, утепление и фольга — топится быстро и держит тепло.',
+   'Баня, где уже всё есть для пара: печь, бак, полки, отделка осиной. Ничего докупать не нужно.']},
+ hoz_eco:{tech:'Снаружи влагостойкие плиты ОСБ. '+HOZ_BASE,
+  sell:['Самый доступный вариант для участка: хозблок, мастерская, хранение, временное размещение.',
+   'Базовая бытовка без переплаты — сразу закрывает хозяйственные задачи.','Когда нужна функциональность по минимальной цене.']},
+ hoz_std:{tech:'Снаружи имитация бруса камерной сушки. '+HOZ_BASE,
+  sell:['Бытовка с аккуратным фасадом из имитации бруса — выглядит как маленький домик.',
+   'Та же практичность, но опрятный внешний вид. Хорошо смотрится на участке.','Если бытовка на виду — этот вариант выигрывает за счёт фасада.']},
+ hoz_dacha:{tech:'Снаружи имитация бруса, внутри влагостойкие плиты ОСБ. '+HOZ_BASE,
+  sell:['Дачная: аккуратно и снаружи, и внутри. Можно использовать как комнатку.',
+   'Внутри зашита ОСБ — опрятно, не голый каркас.','Готовый вид и снаружи, и внутри — когда бытовка нужна не только для хранения.']},
+ hoz_utdacha:{tech:'Снаружи имитация бруса, утепление 50 мм, внутри ОСБ. '+HOZ_BASE,
+  sell:['Утеплённая дачная: фасад из имитации бруса плюс утепление 50 мм. Самый «жилой» вариант.',
+   'И вид, и тепло — можно использовать как мини-домик.','Топовая бытовка: тёплая и красивая, не сезонная.']},
+};
+
+const S={type:'house',compl:'vo',bathIdx:0,mode:'pre',qty:{},win:{},baseManual:false,delivManual:false,tierManual:false,scriptVar:0};
+const fmt=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
+const num=id=>parseFloat(document.getElementById(id).value)||0;
+const el=id=>document.getElementById(id);
+function geom(){const l=num('len'),w=num('wid'),h=num('hei');return {l,w,h,floor:l*w,ceil:l*w,wall:2*(l+w)*h,per:2*(l+w)};}
+function suggestPiles(l,w){return Math.max(4,(Math.round(l/2.2)+1)*(Math.round(w/2.2)+1));}
+function suggestModules(l,w){return Math.max(1,Math.ceil(Math.min(l,w)/2.5));}
+function complCfg(){return S.type==='house'?HOUSE_COMPL:S.type==='hoz'?HOZ_COMPL:null;}
+
+document.querySelectorAll('.card h2.toggle').forEach(h=>{
+  h.onclick=()=>{const c=h.closest('.card');c.dataset.open=c.dataset.open==='true'?'false':'true';};});
+function renumber(){let i=0;[...el('main').children].forEach(c=>{
+  if(c.style.display==='none')return;const n=c.querySelector('h2 .n');if(n){i++;n.textContent=i;}});}
+function layoutForType(){
+  const main=el('main');
+  el('cardWin').style.display=S.type==='house'?'':'none';
+  if(S.type==='bath')main.insertBefore(el('cardAdd'),el('cardTer'));else main.insertBefore(el('cardAdd'),null);
+  el('cardAdd').querySelector('.ttl').textContent=S.type==='bath'?'Доп. опции бани':'Допы и опции';
+  el('segWrap').style.display=S.type==='bath'?'none':'block';
+  el('bathModelWrap').style.display='none';
+  el('complDesc').style.display=(S.type==='hoz'||S.type==='bath')?'block':'none';
+  renumber();
+}
+function renderCompl(){
+  const seg=el('complSeg'),cfg=complCfg();
+  if(!cfg)return;
+  if(!cfg.find(c=>c[0]===S.compl))S.compl=cfg[0][0];
+  seg.innerHTML='';
+  cfg.forEach(c=>{const b=document.createElement('button');
+    b.dataset.c=c[0];b.setAttribute('aria-pressed',c[0]===S.compl);
+    const extra=S.type==='house'?`<span class="p">${c[2].toLocaleString('ru-RU')}</span>`:`<span class="d">${c[2]}</span>`;
+    b.innerHTML=`${c[1]}${extra}`;
+    b.onclick=()=>{S.compl=c[0];S.baseManual=false;
+      seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===S.compl));
+      recalc();renderScript();};
+    seg.appendChild(b);});
+}
+function fmtDim(x){return String(x).replace('.',',');}
+function curList(){return S.type==='house'?HOUSE_SIZES:S.type==='bath'?BATH_SIZES:HOZ_SIZES;}
+function highlightPreset(list){
+  const wrap=el('sizePreset');const cl=num('len'),cw=num('wid');let matched=false;
+  wrap.querySelectorAll('#presetSeg button').forEach(b=>{const i=+b.dataset.i;
+    const on=i>=0&&Math.abs(list[i].l-cl)<0.01&&Math.abs(list[i].w-cw)<0.01;
+    if(on)matched=true;b.setAttribute('aria-pressed',on);});
+  if(!matched){const own=wrap.querySelector('#presetSeg button[data-i="-1"]');if(own)own.setAttribute('aria-pressed','true');}
+}
+function renderPreset(){
+  const wrap=el('sizePreset');
+  let list=curList();
+  let html='<label class="fld"><span class="lbl">Готовый размер из прайса</span><div class="seg" id="presetSeg">';
+  list.forEach((s,i)=>html+=`<button data-i="${i}">${fmtDim(s.l)}×${fmtDim(s.w)}</button>`);
+  html+='<button data-i="-1">свой размер</button></div></label>';
+  wrap.innerHTML=html;
+  highlightPreset(list);
+  wrap.querySelectorAll('#presetSeg button').forEach(b=>b.onclick=()=>{
+    wrap.querySelectorAll('#presetSeg button').forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');const i=+b.dataset.i;
+    if(i>=0){el('len').value=list[i].l;el('wid').value=list[i].w;S.baseManual=false;}
+    el('piles')._touched=false;el('modules')._touched=false;recalc();renderScript();});
+}
+function renderDoors(){const sel=el('doorAdd');sel.innerHTML='';
+  DOORS.forEach((d,i)=>{const o=document.createElement('option');o.value=i;
+    o.textContent=d.p?`${d.n} — ${d.p.toLocaleString('ru-RU')} ₽`:d.n;sel.appendChild(o);});
+  sel.onchange=recalc;}
+function renderWindows(){const box=el('winList');box.innerHTML='';
+  WINDOWS.forEach((w,i)=>{const row=document.createElement('div');row.className='item';
+    row.innerHTML=`<div class="nm">${w.n}<small>${w.p.toLocaleString('ru-RU')} ₽ / шт</small></div>
+      <div class="ctrl"><input type="number" min="0" step="1" value="${S.win[i]||0}"><span class="unit">шт</span></div>`;
+    const inp=row.querySelector('input');inp.oninput=()=>{S.win[i]=parseInt(inp.value)||0;recalc();};box.appendChild(row);});}
+function renderDelivTiers(){const sel=el('delivTier');sel.innerHTML='';
+  DELIV_TIERS.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t.label;sel.appendChild(o);});
+  sel.onchange=()=>{S.tierManual=true;S.delivManual=false;recalc();};}
+function renderAddons(){
+  const box=el('addons');box.innerHTML='';
+  const data=S.type==='hoz'?BYT_ADDONS:S.type==='bath'?BATH_ADDONS:ADDONS;
+  el('addHint').style.display=(S.type==='house')?'block':'none';
+  data.forEach((grp,gi)=>{const d=document.createElement('details');d.className='grp';if(gi===0)d.open=true;
+    const body=document.createElement('div');body.className='grp-body';
+    grp.items.forEach((it,ii)=>{const key=gi+'_'+ii;const row=document.createElement('div');row.className='item';
+      row._it=it;row.dataset.gi=gi;row.dataset.key=key;
+      const left=document.createElement('div');left.className='nm';
+      left.innerHTML=`${it.n}<small>${it.p.toLocaleString('ru-RU')} ₽ / ${UNIT_LABEL[it.u]}</small>`;
+      const ctrl=document.createElement('div');ctrl.className='ctrl';
+      let qb=it.u==='m2'?`<div class="qbtns"><button data-fill="floor">пол</button>
+        <button data-fill="wall">стены</button><button data-fill="ceil">потолок</button></div>`:'';
+      ctrl.innerHTML=`${qb}<input type="number" min="0" step="${it.u==='sht'?1:0.1}" value="${S.qty[key]||0}">
+        <span class="unit">${UNIT_LABEL[it.u]}</span>`;
+      const lt=document.createElement('div');lt.className='lt';lt.dataset.lt=key;
+      const inp=ctrl.querySelector('input[type=number]');
+      inp.oninput=()=>{S.qty[key]=parseFloat(inp.value)||0;recalc();};
+      ctrl.querySelectorAll('[data-fill]').forEach(fb=>fb.onclick=()=>{const g=geom();
+        inp.value=Math.round(g[fb.dataset.fill]*10)/10;S.qty[key]=parseFloat(inp.value);recalc();});
+      row.append(left,ctrl,lt);body.appendChild(row);});
+    const sum=document.createElement('summary');
+    sum.innerHTML=`<span>${grp.g}</span><span class="cnt" data-cnt="${gi}">0</span>`;
+    d.append(sum,body);box.appendChild(d);});
+}
+function setPill(id,active,text){const c=el(id);c.dataset.active=active;const p=c.querySelector('.pill');if(p)p.textContent=text;}
+
+function recalc(){
+  const g=geom();
+  el('aFloor').textContent=g.floor.toFixed(1);el('aWall').textContent=g.wall.toFixed(1);
+  el('aCeil').textContent=g.ceil.toFixed(1);el('aPer').textContent=g.per.toFixed(1);
+  if(!el('piles')._touched)el('piles').value=suggestPiles(g.l,g.w);
+  if(!el('modules')._touched)el('modules').value=suggestModules(g.l,g.w);
+
+  let base=0,baseLabel='';
+  if(S.type==='house'){const rate=HOUSE_COMPL.find(c=>c[0]===S.compl)[2];
+    base=Math.round(g.floor*rate/1000)*1000;baseLabel=`Дом ${g.l}×${g.w} · ${RATE_LABEL[S.compl]}`;
+    el('baseHint').textContent=baseLabel+(S.baseManual?' · вручную':' · '+g.floor.toFixed(1)+' м²');}
+  else if(S.type==='bath'){const ex=BATH_SIZES.find(s=>Math.abs(s.l-g.l)<0.05&&Math.abs(s.w-g.w)<0.05);let note;
+    if(ex){base=ex.p;note='точная цена для размера';}
+    else{let near=BATH_SIZES[0];BATH_SIZES.forEach(s=>{if(Math.abs(s.l*s.w-g.floor)<Math.abs(near.l*near.w-g.floor))near=s;});
+      const perM2=near.p/(near.l*near.w);base=Math.round(perM2*g.floor/1000)*1000;
+      note=`по ₽/м² от ${fmtDim(near.l)}×${fmtDim(near.w)} (${Math.round(perM2).toLocaleString('ru-RU')} ₽/м²)`;}
+    baseLabel=`Баня ${fmtDim(g.l)}×${fmtDim(g.w)}`;
+    el('complDesc').textContent='Базовая комплектация: '+BATH_TECH;
+    el('baseHint').textContent=baseLabel+(S.baseManual?' · вручную':' · '+note);}
+  else{const ex=HOZ_MATRIX.find(m=>Math.abs(m.area-g.floor)<0.5);let note;
+    if(ex){base=ex.p[S.compl];note='точная цена для размера';}
+    else{let near=HOZ_MATRIX[0];HOZ_MATRIX.forEach(m=>{if(Math.abs(m.area-g.floor)<Math.abs(near.area-g.floor))near=m;});
+      const perM2=near.p[S.compl]/near.area;base=Math.round(perM2*g.floor/1000)*1000;
+      note=`по ₽/м² от ${near.l}×${near.w} (${Math.round(perM2).toLocaleString('ru-RU')} ₽/м²)`;}
+    baseLabel=`Бытовка ${g.l}×${g.w} · ${HOZ_LABEL[S.compl]}`;
+    el('complDesc').textContent='Базовая комплектация: '+HOZ_BASE;
+    el('baseHint').textContent=baseLabel+(S.baseManual?' · вручную':' · '+note);}
+  if(!S.baseManual)el('baseVal').value=base;
+  const baseUsed=num('baseVal');
+
+  const winShown=S.type==='house';
+  const winRemove=num('winRemove'),winRemoveSum=-winRemove*WIN_BASE;
+  let winAddSum=0;const winLines=[];
+  WINDOWS.forEach((w,i)=>{const q=S.win[i]||0;if(q>0){winAddSum+=q*w.p;winLines.push({l:`${w.n} (${q} шт)`,v:q*w.p});}});
+  const doorRemoveSum=el('doorRemove').value==='1'?-DOOR_BASE:0;
+  const doorAdd=DOORS[+el('doorAdd').value]||DOORS[0],doorAddSum=doorAdd.p;
+  el('winGrp').dataset.active=winLines.length>0;
+  el('winGrp').querySelector('[data-cnt=win]').textContent=winLines.length;
+  const winDoorSum=winShown?(winRemoveSum+winAddSum+doorRemoveSum+doorAddSum):0;
+
+  const tl=num('terLen'),tw=num('terWid');
+  if(tl>0&&tw>0&&!el('terArea')._touched)el('terArea').value=+(tl*tw).toFixed(2);
+  const terRate=+el('terType').value,terArea=num('terArea'),terSum=terRate*terArea;
+
+  const lines=[];let addonsSum=0;const counts={};
+  document.querySelectorAll('#addons .item').forEach(row=>{
+    const it=row._it,key=row.dataset.key,q=S.qty[key]||0,ltEl=row.querySelector('[data-lt]');
+    if(q>0){const cost=q*it.p;addonsSum+=cost;ltEl.textContent=fmt(cost);row.classList.add('on');
+      lines.push({l:`${it.n} (${q} ${UNIT_LABEL[it.u]})`,v:cost});counts[row.dataset.gi]=(counts[row.dataset.gi]||0)+1;}
+    else{ltEl.textContent='';row.classList.remove('on');}});
+  document.querySelectorAll('#addons details.grp').forEach((d,gi)=>{const c=counts[gi]||0;
+    d.dataset.active=c>0;const cnt=d.querySelector('[data-cnt]');if(cnt)cnt.textContent=c;});
+
+  const pilesOn=el('pilesOn').checked,modsOn=el('modsOn').checked;
+  ['piles','pilePrice'].forEach(id=>el(id).disabled=!pilesOn);
+  ['modules','modPrice'].forEach(id=>el(id).disabled=!modsOn);
+  el('pilesRow').style.opacity=pilesOn?1:.5;el('modsRow').style.opacity=modsOn?1:.5;
+  const piles=num('piles'),pilesSum=pilesOn?piles*num('pilePrice'):0;
+  const mods=num('modules'),modSum=modsOn?mods*num('modPrice'):0;
+
+  const km=num('km');
+  let ti=S.tierManual?+el('delivTier').value:tierByArea(g.floor);
+  if(!S.tierManual)el('delivTier').value=ti;
+  let delivAuto=0,delivNote='';
+  if(km>0){const zi=zoneByKm(km);
+    if(zi<0){delivNote='> 120 км — введите доставку вручную';}
+    else{delivAuto=DELIV_TIERS[ti].p[zi];const zlo=zi===0?0:DELIV_ZONES[zi-1];
+      delivNote=`${DELIV_TIERS[ti].label}, зона ${zlo}–${DELIV_ZONES[zi]} км → ${fmt(delivAuto)}`;}}
+  if(!S.delivManual&&km>0&&delivAuto>0)el('delivery').value=delivAuto;
+  el('delivHint').textContent=km>0?(S.delivManual?'доставка задана вручную':delivNote):'введите км — посчитаю по тарифу';
+  const delivery=num('delivery');
+
+  const adjust=num('adjust');
+  const grand=baseUsed+winDoorSum+terSum+addonsSum+pilesSum+modSum+delivery+adjust;
+
+  setPill('cardTer',terSum>0,terSum>0?fmt(terSum):'');
+  setPill('cardWin',winDoorSum!==0,winDoorSum!==0?fmt(winDoorSum):'');
+  setPill('cardFund',(pilesSum+modSum+delivery)>0,fmt(pilesSum+modSum+delivery));
+  setPill('cardAdd',addonsSum>0,addonsSum>0?lines.length+' поз.':'');
+
+  const out=el('estLines');out.innerHTML='';
+  const add=(l,v,cls='')=>{const d=document.createElement('div');d.className='line '+cls;
+    d.innerHTML=`<span class="l">${l}</span><span class="v">${typeof v==='number'?fmt(v):v}</span>`;out.appendChild(d);};
+  if(grand===0&&baseUsed===0){out.innerHTML='<div class="empty">Выберите размер и комплектацию — смета появится здесь.</div>';}
+  else{
+    add(baseLabel,baseUsed);
+    if(winShown){
+      if(S.mode==='full'){
+        if(winRemove>0)add(`Убрать базовых окон (${winRemove} шт)`,winRemoveSum,'sub neg');
+        winLines.forEach(x=>add(x.l,x.v,'sub'));
+        if(doorRemoveSum)add('Убрать стандартную дверь',doorRemoveSum,'sub neg');
+        if(doorAddSum>0)add('Дверь: '+doorAdd.n,doorAddSum,'sub');
+      } else if(winDoorSum!==0){add('Окна и двери',winDoorSum,winDoorSum<0?'neg':'');}
+    }
+    if(terSum>0)add(`Терраса (${terArea} м²)`,terSum);
+    if(S.mode==='full'){lines.forEach(x=>add(x.l,x.v,'sub'));}
+    else if(addonsSum>0){add((S.type==='bath'?'Доп. опции бани (':'Допы и опции (')+lines.length+' поз.)',addonsSum);}
+    if(pilesSum>0)add(`Фундамент — сваи (${piles} шт)`,pilesSum);
+    if(modSum>0)add(`Сшивка/монтаж (${mods} мод.)`,modSum);
+    if(delivery>0)add('Доставка'+(km>0?` (${km} км)`:''),delivery);
+    if(adjust!==0)add(adjust<0?'Скидка':'Наценка',adjust,adjust<0?'neg':'');
+  }
+  el('grand').textContent=fmt(grand);
+  el('perM2').textContent=g.floor>0?('≈ '+fmt(grand/g.floor)+' / м²'):'';
+  if(el('sizePreset').querySelector('#presetSeg'))highlightPreset(curList());
+  S._snap={baseLabel,baseUsed,winShown,winRemove,winRemoveSum,winLines,doorRemoveSum,doorAdd,doorAddSum,
+    terArea,terSum,lines,piles,pilesSum,mods,modSum,km,delivery,adjust,grand,g};
+}
+
+function scriptKey(){return S.type==='bath'?'bath':S.type==='hoz'?'hoz_'+S.compl:S.compl;}
+function msg1(){const sc=SCRIPTS[scriptKey()],s=S._snap;
+  const title=S.type==='bath'?`Баня ${fmtDim(s.g.l)}×${fmtDim(s.g.w)} м под ключ`
+    :S.type==='hoz'?`Бытовка / хозблок ${s.g.l}×${s.g.w} м, «${HOZ_LABEL[S.compl]}»`
+    :`Модульный дом ${s.g.l}×${s.g.w} м, комплектация «${RATE_LABEL[S.compl]}»`;
+  return `${title}\nПлощадь: ${s.g.floor.toFixed(1)} м²\nЦена: ${fmt(s.grand)}\n\nЧто входит:\n${sc.tech}`;}
+function msg2(){return SCRIPTS[scriptKey()].sell[S.scriptVar];}
+function renderScript(){if(el('scriptCard').style.display==='none')return;el('msg1').textContent=msg1();el('msg2').textContent=msg2();}
+
+document.querySelectorAll('#typeSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#typeSeg button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');S.type=b.dataset.type;S.baseManual=false;S.qty={};S.win={};
+  if(S.type==='bath'){el('len').value=BATH_SIZES[0].l;el('wid').value=BATH_SIZES[0].w;el('hei').value=2.1;}
+  else el('hei').value=S.type==='hoz'?2.0:2.1;
+  el('piles')._touched=false;el('modules')._touched=false;
+  layoutForType();renderCompl();renderPreset();renderAddons();recalc();renderScript();});
+document.querySelectorAll('#modeSw button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#modeSw button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');S.mode=b.dataset.mode;recalc();});
+document.querySelectorAll('#vsw button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#vsw button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');S.scriptVar=+b.dataset.v;renderScript();});
+['len','wid','hei'].forEach(id=>el(id).oninput=()=>{S.baseManual=false;el('piles')._touched=false;el('modules')._touched=false;S.delivManual=false;S.tierManual=false;recalc();renderScript();});
+el('baseVal').oninput=()=>{S.baseManual=true;recalc();renderScript();};
+el('winRemove').oninput=recalc;el('doorRemove').onchange=recalc;
+el('terType').onchange=recalc;
+el('terLen').oninput=()=>{el('terArea')._touched=false;recalc();};
+el('terWid').oninput=()=>{el('terArea')._touched=false;recalc();};
+el('terArea').oninput=()=>{el('terArea')._touched=true;recalc();};
+el('pilesOn').onchange=recalc;el('modsOn').onchange=recalc;
+el('piles').oninput=()=>{el('piles')._touched=true;recalc();};
+el('modules').oninput=()=>{el('modules')._touched=true;recalc();};
+el('km').oninput=()=>{S.delivManual=false;recalc();};
+el('delivery').oninput=()=>{S.delivManual=true;recalc();};
+['pilePrice','modPrice','adjust'].forEach(id=>el(id).oninput=recalc);
+
+el('avitoBtn').onclick=()=>{const c=el('scriptCard');c.style.display='block';renderScript();c.scrollIntoView({behavior:'smooth',block:'nearest'});};
+el('resetBtn').onclick=()=>{if(confirm('Сбросить все поля?'))location.reload();};
+function copyText(t,msg){navigator.clipboard.writeText(t).then(()=>showToast(msg)).catch(()=>{
+  const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+  document.execCommand('copy');ta.remove();showToast(msg);});}
+el('copyMsg1').onclick=()=>copyText(msg1(),'Сообщение 1 скопировано');
+el('copyMsg2').onclick=()=>copyText(msg2(),'Сообщение 2 скопировано');
+el('copyBtn').onclick=()=>{const s=S._snap;if(!s)return;
+  let t='СМЕТА (предварительная)\n'+s.baseLabel+'\n';
+  t+=`Размер: ${s.g.l}×${s.g.w} м · ${s.g.floor.toFixed(1)} м²\n`+'—'.repeat(32)+'\n';
+  t+=`База: ${fmt(s.baseUsed)}\n`;
+  if(s.winShown){if(s.winRemove>0)t+=`Убрать базовых окон (${s.winRemove} шт): ${fmt(s.winRemoveSum)}\n`;
+    s.winLines.forEach(x=>t+=`• ${x.l}: ${fmt(x.v)}\n`);
+    if(s.doorRemoveSum)t+=`Убрать стандартную дверь: ${fmt(s.doorRemoveSum)}\n`;
+    if(s.doorAddSum>0)t+=`Дверь: ${s.doorAdd.n}: ${fmt(s.doorAddSum)}\n`;}
+  if(s.terSum>0)t+=`Терраса (${s.terArea} м²): ${fmt(s.terSum)}\n`;
+  s.lines.forEach(x=>t+=`• ${x.l}: ${fmt(x.v)}\n`);
+  if(s.pilesSum>0)t+=`Фундамент (сваи ${s.piles} шт): ${fmt(s.pilesSum)}\n`;
+  if(s.modSum>0)t+=`Сшивка/монтаж (${s.mods} мод.): ${fmt(s.modSum)}\n`;
+  if(s.delivery>0)t+=`Доставка${s.km>0?` (${s.km} км)`:''}: ${fmt(s.delivery)}\n`;
+  if(s.adjust!==0)t+=`${s.adjust<0?'Скидка':'Наценка'}: ${fmt(s.adjust)}\n`;
+  t+='—'.repeat(32)+'\n'+`ИТОГО: ${fmt(s.grand)}`;
+  if(s.g.floor>0)t+=`  (≈ ${fmt(s.grand/s.g.floor)}/м²)`;
+  copyText(t,'Смета скопирована');};
+function showToast(m){const t=el('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+
+layoutForType();renderCompl();renderPreset();renderDoors();renderWindows();renderDelivTiers();renderAddons();recalc();
+</script>
+</body>
+</html>
